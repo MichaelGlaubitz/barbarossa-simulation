@@ -32,6 +32,22 @@ Caution: the model lets the Soviet Union collapse once its strength drops below 
 
 **Why the video shows slightly different numbers.** The video used one batch of 10,000 runs (for example 45.2% / 13.6% / 3.5% instead of 45.8% / 13.4% / 3.4%). With 10,000 runs, a share around 15% fluctuates by about ±0.7 percentage points, so every number in the video lies within that noise of the 100,000-run values above. All statements in the video hold: Moscow falls in about one run out of six, the Soviet Union collapses in about one out of thirty, a Japanese attack makes the collapse about three times as likely, and Stalin heeding the warnings cuts Moscow's fall to about three percent.
 
+## Single runs
+
+The page can replay any single campaign week by week: the front of the run, the occupied area, the real front on the same date for comparison, the key events (Kyiv, Typhoon, mud, counteroffensive) and the outcome with losses. A run is identified by its seed; `#…&run=<seed>` in the address opens it directly, so a link can be shared.
+
+The three runs shown in the video use the historical assumptions:
+
+| In the video | Seed | What happens |
+|---|---:|---|
+| “Run 4,217” – Moscow falls | 16171141 | Typhoon is faster, only two and a half weeks of mud, Moscow falls on November 16, the Soviet Union fights on |
+| The rare collapse | 11459336 | Moscow falls in mid-October and the Soviet Union collapses |
+| Army Group Centre destroyed | 11403903 | the attack stalls 116 km short of Moscow, the winter counteroffensive throws the Wehrmacht back far beyond the real line |
+
+(In the video, the first run is called “run 4,217 of 10,000”; in the code it is seed 16171141.)
+
+Dates follow the model's week count: the value of week *i* is shown at June 22, 1941 + *i* weeks.
+
 ## How the model works
 
 One axis, Brest → Moscow (1,050 km), in weekly steps from June 22, 1941 to the end of March 1942. Each run draws its own random values for strengths, weather and supply; the same seed always gives the same run.
@@ -91,7 +107,7 @@ The model was tuned so that runs with the historical assumptions follow the real
 |---|---|
 | `sim.js` | The model: one function `simulate(scenario, seed)` |
 | `run.js` | Reproduces all tables (`--runs`, `--seed`, `--json`) |
-| `index.html` | Interactive page: assumptions, results, map, shareable link |
+| `index.html` | Interactive page: assumptions, results, map, single runs week by week, shareable links |
 | `geo.js`, `land.js` | Map projection, cities, approximate front lines, calibration data, simplified coastline (schematic, not survey-accurate) |
 | `fonts/` | Archivo Narrow and Source Sans 3 (SIL Open Font License) |
 

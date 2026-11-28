@@ -59,6 +59,19 @@ button:disabled{opacity:.5;cursor:wait}
 .num{font:700 30px AN}.lab{color:var(--mut);font-size:14px}
 footer{max-width:1320px;margin:0 auto;padding:0 32px 40px;color:var(--mut);font-size:14px}
 #status{color:var(--mut);font-size:14px;margin-left:4px;align-self:center}
+.runctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0}
+.runctl label{font:600 16px SS;display:flex;align-items:center;gap:8px}
+.rgrid{display:grid;grid-template-columns:minmax(220px,1.1fr) 1fr;gap:18px;margin-top:10px;align-items:start}
+@media (max-width:560px){.rgrid{grid-template-columns:1fr}}
+#rmap{width:100%;height:auto;background:#0e1922;border-radius:8px;display:block}
+.rdate{font:700 clamp(30px,4vw,44px)/1.05 AN;margin:4px 0 6px}
+.rkm{font:600 20px SS}.rkm b{font:700 34px AN;color:var(--cream)}
+.rcap{font:700 24px/1.15 AN;color:var(--cream);border-left:6px solid #b0473a;padding-left:14px;margin:16px 0;min-height:28px}
+.rcap:empty{border:0}
+#rend .big{font-size:40px}
+#rplay{min-width:52px}
+i.key{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin:0 4px 0 2px}
+i.key.dash{background:repeating-linear-gradient(90deg,var(--cream) 0 5px,transparent 5px 9px);opacity:.7}
 </style></head><body>
 <header>
   <div class="kick">Operation Barbarossa · open model</div>
@@ -98,6 +111,34 @@ footer{max-width:1320px;margin:0 auto;padding:0 32px 40px;color:var(--mut);font-
       <div class="delta" id="pdelta"></div>
       <div id="rows" style="margin-top:16px"></div>
       <p class="note">Cream marker: the same number of runs with the historical assumptions.</p>
+    </section>
+    <section id="single">
+      <h2>Watch a single run</h2>
+      <p class="note" style="margin:0 0 10px">Every run is one campaign, week by week, with the assumptions above. The same run number always gives the same campaign. Change an assumption and press “Run the simulation”: the open run is replayed with the same run number under the new assumptions.</p>
+      <div class="runctl"><label>Run <input type="number" id="rseed" min="1" step="1" style="width:130px"></label>
+        <button id="rgo" type="button">Show run</button><button class="sec" id="rrand" type="button">Random run</button></div>
+      <div class="runctl" id="rex"></div>
+      <div class="runctl"><span class="lab">From the video (historical assumptions):</span>
+        <button class="mini" type="button" data-video="16171141">Moscow falls</button>
+        <button class="mini" type="button" data-video="11459336">Soviet collapse</button>
+        <button class="mini" type="button" data-video="11403903">Army Group Center destroyed</button></div>
+      <div id="runview" hidden>
+        <div class="rgrid">
+          <svg id="rmap" viewBox="250 120 1310 1600" role="img" aria-label="Map of the selected run"></svg>
+          <div>
+            <div class="kick" id="rkick"></div>
+            <div class="rdate" id="rdate"></div>
+            <div class="rkm" id="rkm"></div>
+            <div class="lab" id="rreal"></div>
+            <div class="rcap" id="rcap"></div>
+            <div id="rend"></div>
+          </div>
+        </div>
+        <div class="runctl" style="margin-top:12px"><button id="rplay" type="button" aria-label="Play">▶</button>
+          <input type="range" id="rweek" min="0" max="39" step="0.01" style="flex:1;min-width:160px" aria-label="Week">
+          <select id="rspeed" aria-label="Speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></div>
+        <div class="lab"><i class="key" style="background:var(--cream)"></i>Front of this run · <i class="key dash"></i>Real front on the same date · <i class="key" style="background:#b0473a"></i>Occupied</div>
+      </div>
     </section>
     <section>
       <h2>When does Moscow fall?</h2>
@@ -147,8 +188,9 @@ function fromHash(){const s={...BASE,runs:10000,seed:1};for(const kv of location
 
 // Run N campaigns in chunks so the page stays responsive.
 function batch(p,N,seed,sample){return new Promise(res=>{
-  const r={n:[0,0,0,0,0],fallen:0,weeks:new Array(42).fill(0),lossA:0,lossR:0,lines:[]};let i=0;
+  const r={n:[0,0,0,0,0],fallen:0,weeks:new Array(42).fill(0),lossA:0,lossR:0,lines:[],ex:[[],[],[],[],[]]};let i=0;
   const step=()=>{const end=Math.min(N,i+4000);for(;i<end;i++){const s=simulate(p,seed+i);r.n[s.outcome]++;r.lossA+=s.lossA;r.lossR+=s.lossR;
+      if(r.ex[s.outcome].length<50)r.ex[s.outcome].push(seed+i);
       if(s.fallWeek!==null){r.fallen++;r.weeks[Math.max(0,Math.min(41,Math.floor(s.fallWeek)))]++}
       if(sample&&i<220){let pk=1e9,pw=0;s.path.forEach((d,w)=>{if(d<pk){pk=d;pw=w}});r.lines.push([frontWing(pk,Math.max(0,pw-s.startShift),s.kiev),s.outcome])}}
     if(i<N){$('status').textContent=`${fmt(i)} / ${fmt(N)} runs …`;setTimeout(step,0)}else res(r)};step()})}
@@ -185,15 +227,82 @@ async function go(){
     $('histnote').textContent=`Moscow falls in ${fmt(r.fallen)} of ${fmt(N)} runs, most often in the week of ${dt.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.`}
   else $('histnote').textContent='Moscow never falls with these assumptions.';
   $('lossA').textContent=fmt(Math.round(r.lossA/N)*1000);$('lossR').textContent=fmt(Math.round(r.lossR/N)*1000);
-  drawMap(r.lines);$('status').textContent=`${fmt(N)} runs, seeds ${fmt(s.seed)}–${fmt(s.seed+N-1)}`;$('go').disabled=false}
+  drawMap(r.lines);$('status').textContent=`${fmt(N)} runs, seeds ${fmt(s.seed)}–${fmt(s.seed+N-1)}`;$('go').disabled=false;
+  $('rex').innerHTML='<span class="lab">Show a run where:</span>'+[1,0,2,3,4].filter(k=>r.ex[k].length).map(k=>
+    `<button class="mini" type="button" data-out="${k}" style="color:${OC[k]}">${OUT[k]}</button>`).join('');
+  $('rex').querySelectorAll('button').forEach(b=>b.onclick=()=>{const L=r.ex[+b.dataset.out];openRun(L[Math.floor(Math.random()*L.length)],true)});
+  if(RUN)openRun(RUN.seed,'keep')}
+
+// ---------- Single run ----------
+let RUN=null,playing=false,xNow=0,lastT=0;
+const dateAt=(x,shift)=>new Date(1941,5,22+Math.round(7*(x-shift))).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+// Position of the front (km to Moscow) at week x. Same week convention as the video and as s.fallWeek:
+// path[i] is shown at June 22 + i weeks; the first week runs from the border (1,050 km).
+function depthRun(x){const p=RUN.s.path;if(x<=0)return D0;if(x<1)return D0+((p[1]??p[0])-D0)*x;
+  const i=Math.min(p.length-1,Math.floor(x)),j=Math.min(p.length-1,i+1);return p[i]+(p[j]-p[i])*(x-i)}
+function peakRun(x){let m=D0;for(let i=1;i<=Math.floor(x)&&i<RUN.s.path.length;i++)m=Math.min(m,RUN.s.path[i]);return Math.min(m,depthRun(x))}
+function captionRun(x){const s=RUN.s,k=x-s.startShift,end=s.path.length-1;
+  if(s.outcome===0&&x>=end-1e-6)return 'The Soviet Union collapses';
+  if(s.fallWeek!==null&&k>=s.fallWeek)return 'Moscow has fallen';
+  if(x<1)return 'The invasion begins';
+  if(k>=8&&k<13)return s.kiev?(k>=12?'The Kyiv pocket closes':'Panzer Group 2 turns south to Kyiv'):'No detour: everything goes toward Moscow';
+  if(k>=s.mudStart&&k<s.mudStart+s.mudLen)return 'Autumn mud';
+  const i=Math.floor(x);if(k>=20&&i>=1&&s.path[Math.min(end,i)]>s.path[i-1]+3)return 'Red Army counteroffensive';
+  if(k>=14&&k<18)return 'Operation Typhoon';
+  if(k>=23)return 'Deep winter';
+  return ''}
+function drawRun(){
+  const s=RUN.s,x=xNow,k=x-s.startShift,d=depthRun(x),pk=peakRun(x),f=frontRun(d,pk,Math.max(0,k),s.kiev),poly=occPoly(f),fs=26*1310/891;
+  let h=`<defs><clipPath id="rlc"><path d="${LAND}"/></clipPath><pattern id="rhat" width="${fs*.55}" height="${fs*.55}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${fs*.55}" height="${fs*.55}" fill="#b0473a" fill-opacity=".22"/><line x1="0" y1="0" x2="0" y2="${fs*.55}" stroke="#b0473a" stroke-opacity=".55" stroke-width="${fs*.1}"/></pattern></defs>`;
+  h+=`<rect x="-500" y="-500" width="3000" height="3000" fill="${COL.sea}"/><path d="${LAND}" fill="${COL.land}" stroke="${COL.coast}" stroke-width="${fs*.09}"/>`;
+  h+=`<polygon points="${pts(poly)}" fill="url(#rhat)" clip-path="url(#rlc)"/>`;
+  h+=LAKES.map(l=>`<polygon points="${pts(l.map(P))}" fill="${COL.sea}" stroke="${COL.coast}" stroke-width="${fs*.08}"/>`).join('');
+  h+=RIVERS.map(r=>`<polyline points="${pts(r.map(P))}" fill="none" stroke="${COL.river}" stroke-width="${fs*.16}"/>`).join('');
+  h+=`<polyline points="${pts(R.L0)}" fill="none" stroke="${COL.mut}" stroke-width="${fs*.12}" stroke-dasharray="${fs*.5} ${fs*.35}" opacity=".6"/>`;
+  if(k>=0&&k<=40){const hf=frontRun(histDepth(k),histMin(k),k,true);
+    h+=`<polyline points="${pts(hf)}" fill="none" stroke="${COL.front}" stroke-width="${fs*.24}" stroke-dasharray="${fs*.9} ${fs*.6}" opacity=".8"/>`}
+  h+=`<polyline points="${pts(f)}" fill="none" stroke="${COL.front}" stroke-width="${fs*.9}" opacity=".3"/><polyline points="${pts(f)}" fill="none" stroke="${COL.front}" stroke-width="${fs*.38}" stroke-linejoin="round"/>`;
+  for(const c of CITIES){const big=c.n==='Moskau',r=fs*(big?.5:.34),held=big?d<=5:inside(c.p,poly);
+    h+=`<rect x="${c.p[0]-r}" y="${c.p[1]-r}" width="${2*r}" height="${2*r}" fill="${held?'#b0473a':'#0b0f12'}" stroke="${COL.ink}" stroke-width="${fs*.11}" transform="rotate(45 ${c.p[0]} ${c.p[1]})"/>`+
+      `<text x="${c.p[0]+r*1.7}" y="${c.p[1]+fs*.33}" font-family="SS" font-weight="${big?700:600}" font-size="${fs*(big?1.12:.9)}" fill="${COL.ink}" stroke="${COL.sea}" stroke-width="${fs*.28}" paint-order="stroke">${EN[c.n]||c.n}</text>`}
+  $('rmap').innerHTML=h;
+  $('rdate').textContent=dateAt(x,s.startShift);
+  $('rkm').innerHTML=d<=5?`<b style="color:${OC[0]}">Moscow taken</b>`:`<b>${fmt(Math.round(d))} km</b> to Moscow`;
+  $('rreal').textContent=k>=0&&k<=40?`Real history on this date: ${fmt(Math.round(histDepth(k)))} km`:'';
+  $('rcap').textContent=captionRun(x);
+  const end=s.path.length-1;
+  $('rend').innerHTML=x>=end-1e-6?`<div class="kick">Outcome, ${s.outcome===0?dateAt(end,s.startShift):'March 1942'}</div><div class="big" style="color:${OC[s.outcome]}">${OUT[s.outcome]}</div>`+
+    `<p class="note">Closest to Moscow: ${fmt(s.closest)} km${s.fallWeek!==null?` · Moscow fell on ${dateAt(s.fallWeek+s.startShift,s.startShift)}`:''}<br>German losses: ${fmt(s.lossA*1000)} · Soviet losses: ${fmt(s.lossR*1000)}</p>`:'';
+  $('rweek').value=x}
+// mode: 'play' from the start, 'end' jump to the outcome, 'keep' stay at the current week
+function openRun(seed,mode){
+  seed=Math.max(1,Math.floor(+seed||1));const a=read(),was=playing;
+  const p={kiev:a.kiev,japan:a.japan,winterKit:a.winterKit,warned:a.warned,startShift:a.startShift,reserves:a.reserves};
+  RUN={seed,s:simulate(p,seed)};$('rseed').value=seed;$('runview').hidden=false;
+  const end=RUN.s.path.length-1;$('rweek').max=end;$('rkick').textContent=`Run ${fmt(seed)}`;
+  xNow=mode==='play'?0:mode==='keep'?Math.min(xNow,end):end;drawRun();history.replaceState(null,'',runHash());
+  if(mode==='play'||(mode==='keep'&&was))startPlay();else stopPlay()}
+const runHash=()=>toHash(read())+(RUN?'&run='+RUN.seed:'');
+function startPlay(){if(!RUN)return;if(xNow>=RUN.s.path.length-1)xNow=0;playing=true;$('rplay').textContent='❚❚';$('rplay').setAttribute('aria-label','Pause');lastT=performance.now();requestAnimationFrame(tick)}
+function stopPlay(){playing=false;$('rplay').textContent='▶';$('rplay').setAttribute('aria-label','Play')}
+function tick(t){if(!playing)return;const dt=Math.min(0.1,(t-lastT)/1000);lastT=t;
+  xNow=Math.min(RUN.s.path.length-1,xNow+dt*0.75*+$('rspeed').value);drawRun();
+  if(xNow>=RUN.s.path.length-1)stopPlay();else requestAnimationFrame(tick)}
+$('rplay').onclick=()=>playing?stopPlay():startPlay();
+$('rweek').oninput=()=>{stopPlay();xNow=+$('rweek').value;drawRun()};
+$('rgo').onclick=()=>openRun($('rseed').value,'play');
+$('rrand').onclick=()=>openRun(1+Math.floor(Math.random()*1e6),'play');
+document.querySelectorAll('[data-video]').forEach(b=>b.onclick=async()=>{const a=read();write({...BASE,runs:a.runs,seed:a.seed});
+  stopPlay();RUN=null;await go();openRun(+b.dataset.video,'play')});
 
 $('japan').oninput=()=>$('japanv').textContent=$('japan').value+'%';
 $('reserves').oninput=()=>$('reservesv').textContent=$('reserves').value+'%';
 $('intel').onclick=()=>{$('reserves').value=56;$('reservesv').textContent='56%'};
 $('go').onclick=go;
 $('reset').onclick=()=>{write({...BASE,runs:+$('runs').value,seed:1});go()};
-$('share').onclick=async()=>{const s=read();const url=location.href.split('#')[0]+toHash(s);
+$('share').onclick=async()=>{const url=location.href.split('#')[0]+runHash();
   try{await navigator.clipboard.writeText(url);$('status').textContent='Link copied.'}catch(e){$('status').textContent=url}};
-write(fromHash());go();
+{const runParam=new URLSearchParams(location.hash.slice(1)).get('run');
+ write(fromHash());go().then(()=>{if(runParam)openRun(runParam,'play')});}
 </script>
 </body></html>
