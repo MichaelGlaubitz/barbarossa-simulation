@@ -20,8 +20,15 @@ A deliberately simple model of the German invasion of the Soviet Union, June 194
 | Invasion starts May 15 | 27.3% | 5.4% | 21.9% | 41.0% | 28.1% | 3.5% |
 | No detour to Kyiv | 1.7% | 0.4% | 1.4% | 25.9% | 71.1% | 1.2% |
 | Stalin heeds the warnings | 3.0% | 0.6% | 2.4% | 18.5% | 77.8% | 0.7% |
+| Reserves as German intelligence expected | 69.0% | 24.7% | 44.3% | 26.0% | 5.0% | 0.0% |
 
 \* Moscow taken at any point. Average German losses: 1,171,000 with the historical assumptions, 892,000 with winter clothing.
+
+### What if German intelligence had been right?
+
+On August 11, 1941, Franz Halder, chief of the army general staff, noted in his war diary that the Germans had reckoned with about 200 Soviet divisions and had already identified 360. The misjudgement concerned less the armies at the border than what the Soviet Union could bring up behind them. The `reserves` parameter scales exactly that – the second strategic echelon, the weekly replacements and the Siberian divisions. At 0.56 (200 / 360), the historical outcome turns into the exception: Moscow is taken in more than two runs out of three, usually by the end of September, and the Soviet Union collapses in one run out of four. In other words, within this model the German plan was not detached from reality – it was built on a wrong number.
+
+Caution: the model lets the Soviet Union collapse once its strength drops below 1.1 million. With small reserves this threshold is reached far more often, so the size of the effect depends strongly on that assumption. The direction does not.
 
 **Why the video shows slightly different numbers.** The video used one batch of 10,000 runs (for example 45.2% / 13.6% / 3.5% instead of 45.8% / 13.4% / 3.4%). With 10,000 runs, a share around 15% fluctuates by about ±0.7 percentage points, so every number in the video lies within that noise of the 100,000-run values above. All statements in the video hold: Moscow falls in about one run out of six, the Soviet Union collapses in about one out of thirty, a Japanese attack makes the collapse about three times as likely, and Stalin heeding the warnings cuts Moscow's fall to about three percent.
 
@@ -54,6 +61,7 @@ All values in thousands of soldiers unless noted. “±” is one standard devia
 | Soviet replacements | 120 per week, 175 from week 3 (×0.7 after Moscow falls, ×0.85 if Japan attacks) | `inflow` |
 | German replacements | 10 per week, 28 from week 4 | `A+=` |
 | Siberian reserves | +55 per week in weeks 18–23, only if Japan stays out | `!japan` |
+| Share of the real Soviet reserves | 1.0 (German intelligence estimate: about 0.56); scales second echelon, replacements and Siberian reserves | `res` |
 | Probability that Japan attacks the USSR | 5% | `p.japan` |
 | Railway progress | 30 ± 6 km per week (min 15), half in mud | `railSpeed` |
 | Mud season | starts week 16 ± 1.2, lasts 4 ± 1 weeks (min 2) | `mudStart`, `mudLen` |

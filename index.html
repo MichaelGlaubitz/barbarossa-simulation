@@ -42,6 +42,7 @@ select,input[type=number]{background:#0b0f12;color:var(--ink);border:1px solid #
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 button{font:700 17px AN;letter-spacing:.02em;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;background:var(--c1);color:#14110c}
 button.sec{background:#26313a;color:var(--ink)}
+button.mini{font:600 14px SS;padding:3px 10px;margin-left:4px;border-radius:5px;background:#26313a;color:var(--cream)}
 button:disabled{opacity:.5;cursor:wait}
 .big{font:700 clamp(54px,8vw,92px)/1 AN;letter-spacing:-.02em}
 .delta{font:600 17px SS;color:var(--mut);margin-top:4px}
@@ -78,6 +79,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 32px 40px;color:var(--mut);font-
         <small>Historically: <span class="hist">no</span>. Cuts frost losses in the winter by two thirds.</small></label>
       <label class="ctl"><b>Stalin takes the warnings seriously</b><span class="sw"><input type="checkbox" id="warned"><span></span></span>
         <small>Historically: <span class="hist">no</span>. More Soviet troops in place, better prepared at the start.</small></label>
+      <div class="ctl"><b>Soviet reserves</b><span><input type="range" id="reserves" min="40" max="120" step="1"> <span id="reservesv"></span></span>
+        <small>Share of the reserves the Red Army really brought up in 1941 (second echelon, new formations, Siberian divisions). Historically: <span class="hist">100%</span>. German intelligence expected about 200 Soviet divisions and met 360. <button class="mini" id="intel" type="button">Set to German estimate (56%)</button></small></div>
       <div class="ctl"><b>Start of the invasion</b><select id="startShift">
           <option value="5">May 15, 1941</option><option value="3">June 1, 1941</option>
           <option value="0">June 22, 1941 (historical)</option><option value="-2">July 6, 1941</option></select>
@@ -120,7 +123,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 32px 40px;color:var(--mut);font-
 const $=id=>document.getElementById(id);
 const OC=['#e05a5a','#f0a04f','#6fa3e6','#8a949e','#a88ae0'];
 const OUT=['Soviet collapse','Moscow falls, USSR fights on','Halted at Moscow','Stalled early','German debacle'];
-const BASE={kiev:1,japan:0.05,winterKit:false,warned:false,startShift:0};
+const BASE={kiev:1,japan:0.05,winterKit:false,warned:false,startShift:0,reserves:1};
 const EN={Moskau:'Moscow',Kiew:'Kyiv',Wjasma:'Vyazma',Charkow:'Kharkiv',Rostow:'Rostov',Odessa:'Odesa'};
 const COL={land:'#1f262c',coast:'#41596c',river:'#2e5170',sea:'#0e1922',ink:'#f1f1ee',front:'#ffe8c2',mut:'#8d98a3'};
 const fmt=x=>x.toLocaleString('en-US');
@@ -130,15 +133,16 @@ $('legend').innerHTML=OUT.map((o,k)=>`<span><i style="background:${OC[k]}"></i>$
   `<span><i style="background:${COL.front};height:2px"></i>Real front, Dec 5, 1941</span>`;
 
 function read(){return{kiev:$('kiev').checked?1:0,japan:+$('japan').value/100,winterKit:$('winterKit').checked,
-  warned:$('warned').checked,startShift:+$('startShift').value,runs:+$('runs').value,seed:Math.max(1,Math.floor(+$('seed').value||1))}}
+  warned:$('warned').checked,startShift:+$('startShift').value,reserves:+$('reserves').value/100,runs:+$('runs').value,seed:Math.max(1,Math.floor(+$('seed').value||1))}}
 function write(s){$('kiev').checked=!!s.kiev;$('japan').value=Math.round(s.japan*100);$('winterKit').checked=!!s.winterKit;
   $('warned').checked=!!s.warned;$('startShift').value=String(s.startShift);$('runs').value=String(s.runs);$('seed').value=s.seed;
-  $('japanv').textContent=$('japan').value+'%'}
-function toHash(s){return '#'+['kiev','japan','winterKit','warned','startShift','runs','seed'].map(k=>k+'='+(typeof s[k]==='boolean'?+s[k]:s[k])).join('&')}
+  $('reserves').value=Math.round(s.reserves*100);
+  $('japanv').textContent=$('japan').value+'%';$('reservesv').textContent=$('reserves').value+'%'}
+function toHash(s){return '#'+['kiev','japan','winterKit','warned','startShift','reserves','runs','seed'].map(k=>k+'='+(typeof s[k]==='boolean'?+s[k]:s[k])).join('&')}
 function fromHash(){const s={...BASE,runs:10000,seed:1};for(const kv of location.hash.slice(1).split('&')){const [k,v]=kv.split('=');if(!(k in s))continue;
   s[k]=(k==='winterKit'||k==='warned')?v==='1':+v}
   if(![1000,10000,100000].includes(s.runs))s.runs=10000;if(![5,3,0,-2].includes(s.startShift))s.startShift=0;
-  s.japan=Math.min(1,Math.max(0,s.japan));s.kiev=s.kiev?1:0;s.seed=Math.max(1,Math.floor(s.seed)||1);return s}
+  s.japan=Math.min(1,Math.max(0,s.japan));s.kiev=s.kiev?1:0;s.reserves=Math.min(1.2,Math.max(0.4,+s.reserves||1));s.seed=Math.max(1,Math.floor(s.seed)||1);return s}
 
 // Run N campaigns in chunks so the page stays responsive.
 function batch(p,N,seed,sample){return new Promise(res=>{
@@ -165,7 +169,7 @@ let baseCache={};
 async function go(){
   const s=read();write(s);history.replaceState(null,'',toHash(s));
   $('go').disabled=true;
-  const p={kiev:s.kiev,japan:s.japan,winterKit:s.winterKit,warned:s.warned,startShift:s.startShift};
+  const p={kiev:s.kiev,japan:s.japan,winterKit:s.winterKit,warned:s.warned,startShift:s.startShift,reserves:s.reserves};
   const r=await batch(p,s.runs,s.seed,true);
   const key=s.runs+':'+s.seed;if(!baseCache[key])baseCache[key]=await batch(BASE,s.runs,s.seed,false);
   const b=baseCache[key],N=s.runs;
@@ -183,6 +187,8 @@ async function go(){
   drawMap(r.lines);$('status').textContent=`${fmt(N)} runs, seeds ${fmt(s.seed)}–${fmt(s.seed+N-1)}`;$('go').disabled=false}
 
 $('japan').oninput=()=>$('japanv').textContent=$('japan').value+'%';
+$('reserves').oninput=()=>$('reservesv').textContent=$('reserves').value+'%';
+$('intel').onclick=()=>{$('reserves').value=56;$('reservesv').textContent='56%'};
 $('go').onclick=go;
 $('reset').onclick=()=>{write({...BASE,runs:+$('runs').value,seed:1});go()};
 $('share').onclick=async()=>{const s=read();const url=location.href.split('#')[0]+toHash(s);

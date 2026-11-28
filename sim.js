@@ -13,9 +13,12 @@ const D0=1050; // km from Brest to Moscow
 //                 japan: probability that Japan attacks the USSR (baseline 0.05),
 //                 winterKit: Wehrmacht has winter clothing,
 //                 warned: Stalin takes the warnings seriously,
-//                 startShift: weeks the invasion starts EARLIER (+) or later (-) than June 22 }
+//                 startShift: weeks the invasion starts EARLIER (+) or later (-) than June 22,
+//                 reserves: share of the real Soviet reserves (default 1; German intelligence
+//                           expected about 200 of the 360 divisions it later met, i.e. 0.56) }
 function simulate(p,seed){
   const r=rng(seed), g=()=>gauss(r);
+  const res=p.reserves??1; // scales second echelon, replacements and Siberian reserves
   const startShift=p.startShift||0; // weeks earlier (+) or later (-)
   const T=40+startShift; // always ends at the end of March 1942
   // simulation week w -> calendar week k = w - startShift (k counted from June 22, 1941)
@@ -51,7 +54,7 @@ function simulate(p,seed){
     if(k>=8&&k<13){ if(kiev){centerMove=0.12} else {flank=1} }
     if(!kiev&&k>=9&&k<13)powerMod*=1.3;
     if(!kiev&&k>=13&&k<20){powerMod*=0.85; if(flank)lossA+=0, A-=8}
-    if(k>=2&&k<7)R+=95+g()*15; // second strategic echelon
+    if(k>=2&&k<7)R+=(95+g()*15)*res; // second strategic echelon
     if(k>=14&&k<18)powerMod*=kiev?1.55:1.2;
     if(k>=20&&k<23)powerMod*=kiev?1.2:1.1; // concentration for Operation Typhoon
     if(kiev&&k===12){const enc=Math.min(R*0.25,620+g()*80);R-=enc;lossR+=enc} // Kyiv pocket
@@ -81,9 +84,9 @@ function simulate(p,seed){
     // Replacements
     A+= k>=4? 28:10;
     let inflow=(k<3?120:175)*(fallen?0.7:1)*(japan?0.85:1);
-    R+=inflow;
+    R+=inflow*res;
     // Siberian reserves (only if Japan stays out)
-    if(!japan&&k>=18&&k<24){R+=55+g()*10; qR+=0.01}
+    if(!japan&&k>=18&&k<24){R+=(55+g()*10)*res; qR+=0.01}
     // Learning curves
     qR=Math.min(0.75,qR+0.008+(k>=22?0.01:0));
     qA=Math.max(0.75,qA-0.004);

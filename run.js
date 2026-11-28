@@ -17,6 +17,7 @@ const SCENARIOS = [
   ['Invasion starts May 15', { startShift: 5 }],
   ['No detour to Kyiv', { kiev: 0 }],
   ['Stalin heeds the warnings', { warned: true }],
+  ['Reserves as German intel expected', { reserves: 0.56 }],
 ];
 const OUTCOMES = ['Soviet collapse', 'Moscow falls', 'Halted at Moscow', 'Stalled early', 'German debacle'];
 
