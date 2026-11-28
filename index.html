@@ -116,9 +116,10 @@ footer{max-width:1320px;margin:0 auto;padding:0 32px 40px;color:var(--mut);font-
   <p><b>What this is – and isn't.</b> One axis (Brest → Moscow), weekly steps, a handful of assumptions I chose and calibrated so that the historical campaign comes out as a typical run. The percentages show what follows from these assumptions, not what had to happen. Disagree with an assumption? Change it here, or change the code and tell me what you get.</p>
   <p>Code and documentation: <a href="https://github.com/MichaelGlaubitz/barbarossa-simulation#readme">README</a> · <a href="sim.js">sim.js</a> · <a href="run.js">run.js</a> · <a href="https://github.com/MichaelGlaubitz/barbarossa-simulation">GitHub</a></p>
 </footer>
-<script src="land.js"></script>
-<script src="geo.js"></script>
-<script src="sim.js"></script>
+<!-- raise ?v= with every change to the model so browsers never mix an old sim.js with a new page -->
+<script src="land.js?v=2"></script>
+<script src="geo.js?v=2"></script>
+<script src="sim.js?v=2"></script>
 <script>
 const $=id=>document.getElementById(id);
 const OC=['#e05a5a','#f0a04f','#6fa3e6','#8a949e','#a88ae0'];
